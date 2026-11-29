@@ -6,7 +6,7 @@
 
 ## Использование
 
-1. Скачайте APK из [Releases](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases) и установите на устройство (Android 7.0+, `arm64-v8a` / `x86_64`).
+1. Скачайте последний APK из [Releases](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases/latest) (можно также подключить через [Obtainium](https://github.com/ImranR98/Obtainium)) и установите на устройство (Android 7.0+, `arm64-v8a` / `x86_64`).
 2. Откройте **TG WS Proxy** и нажмите **Start Proxy**.
 3. Нажмите **Connect in Telegram** (или скопируйте `tg://proxy`-ссылку для `127.0.0.1:1443`).
 

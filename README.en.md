@@ -6,7 +6,7 @@ Local MTProto WebSocket proxy for Telegram on Android, porting [Flowseal/tg-ws-p
 
 ## Usage
 
-1. Download the APK from [Releases](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases) and install it (Android 7.0+, `arm64-v8a` / `x86_64`).
+1. Download the latest APK from [Releases](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases/latest) (also works with [Obtainium](https://github.com/ImranR98/Obtainium)) and install it (Android 7.0+, `arm64-v8a` / `x86_64`).
 2. Open **TG WS Proxy** and tap **Start Proxy**.
 3. Tap **Connect in Telegram** (or copy the `tg://proxy` link for `127.0.0.1:1443`).
 
