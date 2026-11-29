@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a crash, connection failure, or background kill
+labels: [bug]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: e.g. Vivo / Xiaomi / Pixel, Android 15
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: App version
+      placeholder: e.g. v1.0.1
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened and how to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (from Copy Logs in the app)
+      render: text
