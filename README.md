@@ -1,36 +1,75 @@
-**Русский** • [English](./README.en.md)
+<div align="center">
+
+<img src=".github/images/logo.svg" width="96" height="96" alt="TG WS Proxy logo" />
 
 # TG WS Proxy (Android)
 
-Локальный MTProto WebSocket-прокси для Telegram на Android — порт [Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy) на базе Chaquopy (Python 3.11).
+**Русский** | [English](README.en.md)
+
+[![Release](https://img.shields.io/github/v/release/fjdjdhidjfj/tg-ws-proxy-android?style=flat)](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases/latest)
+[![Build](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/actions/workflows/build-apk.yml/badge.svg)](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/actions/workflows/build-apk.yml)
+[![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-0D9488?style=flat)](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases/latest)
+[![License](https://img.shields.io/github/license/fjdjdhidjfj/tg-ws-proxy-android?style=flat)](LICENSE)
+
+</div>
+
+Локальный MTProto WebSocket-прокси для Telegram на Android. Запускает Python-мост из [Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy) прямо на телефоне через Chaquopy без сторонних серверов, root и VPN-профиля.
+
+## Скачать
+
+Актуальные сборки и контрольные суммы `.sha256` лежат в [Releases](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases/latest). Для автообновления можно добавить репозиторий в [Obtainium](https://github.com/ImranR98/Obtainium).
+
+| Файл | Архитектура | Для каких устройств |
+| :--- | :--- | :--- |
+| `tg-ws-proxy-*-arm64-v8a-release.apk` | `arm64-v8a` | Большинство современных Android-смартфонов |
+| `tg-ws-proxy-*-x86_64-release.apk` | `x86_64` | Эмуляторы и планшеты/ПК на x86_64 |
+| `tg-ws-proxy-*-universal-release.apk` | `arm64-v8a` + `x86_64` | Универсальный APK, если не знаете архитектуру |
 
 ## Использование
 
-1. Скачайте последний APK из [Releases](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases/latest) (можно также подключить через [Obtainium](https://github.com/ImranR98/Obtainium)) и установите на устройство (Android 7.0+, `arm64-v8a` / `x86_64`).
-2. Откройте **TG WS Proxy** и нажмите **Start Proxy**.
-3. Нажмите **Connect in Telegram** (или скопируйте `tg://proxy`-ссылку для `127.0.0.1:1443`).
+1. Установите подходящий APK.
+2. Откройте **TG WS Proxy**, разрешите уведомления и уберите ограничения батареи при запросе.
+3. Нажмите **Start Proxy**, затем **Connect in TG** (подключит `127.0.0.1:1443`).
 
-Порт, `secret`, `DC:IP` и Fake-TLS домен можно задать в интерфейсе до запуска. На прошивках с жёстким энергосбережением (Vivo, Xiaomi, Samsung и др.) разрешите фоновую работу без ограничений в настройках батареи и закрепите приложение в недавних.
+Порт (`Listen Port`), 32-символьный `Secret`, `DC IP Overrides` и `Fake TLS Domain (optional)` можно поменять в приложении до запуска.
 
-## Отличия от upstream
+## Как это работает
 
-* Android-оболочка (Kotlin, `MainActivity` + `ProxyService`) поверх Python-моста `tg-ws-proxy` v1.12.0.
-* В `proxy/tg_ws_proxy.py` добавлен перехват ошибки `ws.send_init` при взятии соединения из пула с автоматическим переходом на fallback вместо падения обработчика.
+```text
+Telegram (Android) -> MTProto Proxy (127.0.0.1:1443) -> WebSocket (TLS) -> Telegram DC
+```
+
+Если прямое WebSocket-соединение не проходит, прокси переключается на Cloudflare/HTTP2/TCP fallback. При смене сети или выходе из Doze приложение само сбрасывает пулы соединений и бэкоффы.
+
+## FAQ и ограничения
+
+### Нужен ли root или VPN?
+Нет. Приложение поднимает локальный MTProto-прокси только для Telegram. Трафик остальных приложений и браузера через него не идёт.
+
+### Почему нет сборки под 32-битные телефоны (`armeabi-v7a`)?
+Сборка нацелена на `arm64-v8a` и `x86_64` (Android 7.0+, API 24+).
+
+### Прокси отключается через 10–60 минут в фоне
+На Vivo, Xiaomi (MIUI/HyperOS), Samsung и Huawei фоновый менеджер питания часто убивает сервисы даже с уведомлением. Разрешите приложению неограниченную работу в фоне в настройках батареи и закрепите его «замком» в списке недавних.
+
+### Не грузятся фото или видео
+В поле `DC IP Overrides` оставьте только `4:149.154.167.220` или полностью очистите его перед запуском.
 
 ## Сборка и тесты
 
-Требования: JDK 17, Android SDK (`compileSdk = 35`), Python 3.11, Gradle 8.9+.
-
-```bash
-gradle assembleDebug
-```
-
-Готовый APK собирается в `app/build/outputs/apk/debug/app-debug.apk`.
+Требования: JDK 17, Android SDK (`compileSdk = 35`), Python 3.11, установленный в `PATH` Gradle 8.9+.
 
 ```bash
 python -m unittest discover -s tests -v
+gradle assembleDebug
+```
+
+Для подписанной `release`-сборки создайте `keystore.properties` в корне проекта (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) или задайте `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` и `RELEASE_KEY_PASSWORD` в переменных окружения, затем запустите:
+
+```bash
+gradle assembleRelease
 ```
 
 ## Лицензия
 
-MIT ([LICENSE](./LICENSE)). Основано на [Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy).
+MIT ([LICENSE](LICENSE)). Основано на [Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy) (ядро v1.12.0).
