@@ -25,7 +25,9 @@ jobs:
           gradle-version: "8.9"
 
       - name: Run Python Unit Tests
-        run: python -m unittest discover -s tests -v
+        run: |
+          pip install certifi "httpx[http2]==0.28.1" cryptography
+          python -m unittest discover -s tests -v
 
       - name: Build Debug APKs
         run: gradle assembleDebug --no-daemon
