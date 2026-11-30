@@ -28,7 +28,7 @@ Release APKs and `.sha256` checksums are available in [Releases](https://github.
 ## Usage
 
 1. Install the matching APK.
-2. Open **TG WS Proxy**, grant notification permission, and allow unrestricted battery usage when prompted.
+2. Open **TG WS Proxy** and grant notification permission (optionally tap **Allow Background Mode** to open system battery settings).
 3. Tap **Start Proxy**, then **Connect in TG** (connects to `127.0.0.1:1443`).
 
 You can change `Listen Port`, 32-hex `Secret`, `DC IP Overrides`, and `Fake TLS Domain (optional)` before starting.

@@ -36,6 +36,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var toggleButton: MaterialButton
     private lateinit var connectButton: MaterialButton
     private lateinit var copyLinkButton: MaterialButton
+    private lateinit var batteryButton: MaterialButton
     private lateinit var copyLogsButton: MaterialButton
     private lateinit var clearLogsButton: MaterialButton
     private lateinit var statusDot: View
@@ -67,6 +68,7 @@ class MainActivity : AppCompatActivity() {
         toggleButton = findViewById(R.id.toggleButton)
         connectButton = findViewById(R.id.connectButton)
         copyLinkButton = findViewById(R.id.copyLinkButton)
+        batteryButton = findViewById(R.id.batteryButton)
         copyLogsButton = findViewById(R.id.copyLogsButton)
         clearLogsButton = findViewById(R.id.clearLogsButton)
         statusDot = findViewById(R.id.statusDot)
@@ -88,10 +90,9 @@ class MainActivity : AppCompatActivity() {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
         }
 
-        val pm = getSystemService(PowerManager::class.java)
-        if (pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
+        batteryButton.setOnClickListener {
             runCatching {
-                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             }
         }
 
@@ -174,6 +175,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val pm = getSystemService(PowerManager::class.java)
+        batteryButton.visibility = if (pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
         handler.post(refreshTask)
     }
 
