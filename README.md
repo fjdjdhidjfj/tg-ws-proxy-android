@@ -6,10 +6,10 @@
 
 **Русский** | [English](README.en.md)
 
-[![Release](https://img.shields.io/github/v/release/fjdjdhidjfj/tg-ws-proxy-android?style=flat)](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases/latest)
-[![Build](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/actions/workflows/build-apk.yml/badge.svg)](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/actions/workflows/build-apk.yml)
-[![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-0D9488?style=flat)](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases/latest)
-[![License](https://img.shields.io/github/license/fjdjdhidjfj/tg-ws-proxy-android?style=flat)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/v3rtexx/tg-ws-proxy-android?style=flat)](https://github.com/v3rtexx/tg-ws-proxy-android/releases/latest)
+[![Build](https://github.com/v3rtexx/tg-ws-proxy-android/actions/workflows/build-apk.yml/badge.svg)](https://github.com/v3rtexx/tg-ws-proxy-android/actions/workflows/build-apk.yml)
+[![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-0D9488?style=flat)](https://github.com/v3rtexx/tg-ws-proxy-android/releases/latest)
+[![License](https://img.shields.io/github/license/v3rtexx/tg-ws-proxy-android?style=flat)](LICENSE)
 
 </div>
 
@@ -17,7 +17,7 @@
 
 ## Скачать
 
-Актуальные сборки и контрольные суммы `.sha256` лежат в [Releases](https://github.com/fjdjdhidjfj/tg-ws-proxy-android/releases/latest). Для автообновления можно добавить репозиторий в [Obtainium](https://github.com/ImranR98/Obtainium).
+Актуальные сборки и контрольные суммы `.sha256` лежат в [Releases](https://github.com/v3rtexx/tg-ws-proxy-android/releases/latest). Для автообновления можно добавить репозиторий в [Obtainium](https://github.com/ImranR98/Obtainium).
 
 | Файл | Архитектура | Для каких устройств |
 | :--- | :--- | :--- |
