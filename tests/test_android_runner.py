@@ -13,6 +13,7 @@ import android_runner  # noqa: E402
 class AndroidRunnerTest(unittest.TestCase):
     def tearDown(self) -> None:
         android_runner.stop_proxy()
+        android_runner.set_logging_enabled(True)
 
     def test_validation_rejects_bad_port_and_secret(self) -> None:
         with self.assertRaises(ValueError):
@@ -46,6 +47,16 @@ class AndroidRunnerTest(unittest.TestCase):
         self.assertFalse(android_runner.is_running())
         self.assertFalse(android_runner.on_network_change("when_stopped"))
         self.assertEqual(android_runner.get_status(), "stopped")
+
+    def test_toggle_logging_enabled(self) -> None:
+        android_runner.clear_logs()
+        android_runner.set_logging_enabled(False)
+        android_runner.append_native_log("INFO", "hidden_event")
+        self.assertNotIn("hidden_event", android_runner.get_logs())
+
+        android_runner.set_logging_enabled(True)
+        android_runner.append_native_log("INFO", "visible_event")
+        self.assertIn("visible_event", android_runner.get_logs())
 
 
 if __name__ == "__main__":

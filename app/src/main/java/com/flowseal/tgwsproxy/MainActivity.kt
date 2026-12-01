@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var connectButton: MaterialButton
     private lateinit var copyLinkButton: MaterialButton
     private lateinit var batteryButton: MaterialButton
+    private lateinit var toggleLogsButton: MaterialButton
     private lateinit var copyLogsButton: MaterialButton
     private lateinit var clearLogsButton: MaterialButton
     private lateinit var statusDot: View
@@ -49,6 +50,7 @@ class MainActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var pulseAnim: ObjectAnimator? = null
     @Volatile private var lastRunningState = false
+    @Volatile private var logsEnabled = true
 
     private val refreshTask = object : Runnable {
         override fun run() {
@@ -69,6 +71,7 @@ class MainActivity : AppCompatActivity() {
         connectButton = findViewById(R.id.connectButton)
         copyLinkButton = findViewById(R.id.copyLinkButton)
         batteryButton = findViewById(R.id.batteryButton)
+        toggleLogsButton = findViewById(R.id.toggleLogsButton)
         copyLogsButton = findViewById(R.id.copyLogsButton)
         clearLogsButton = findViewById(R.id.clearLogsButton)
         statusDot = findViewById(R.id.statusDot)
@@ -82,6 +85,14 @@ class MainActivity : AppCompatActivity() {
         secretInput.setText(prefs.getString(ProxyService.KEY_SECRET, ""))
         dcInput.setText(prefs.getString(ProxyService.KEY_DC_IPS, "2:149.154.167.220,4:149.154.167.220"))
         fakeTlsInput.setText(prefs.getString(ProxyService.KEY_FAKE_TLS, ""))
+        logsEnabled = prefs.getBoolean(ProxyService.KEY_LOGS_ENABLED, true)
+        applyLogsToggleUi()
+        bgExecutor.execute {
+            runCatching {
+                ProxyService.ensurePython(applicationContext)
+                Python.getInstance().getModule("android_runner").callAttr("set_logging_enabled", logsEnabled)
+            }
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -150,6 +161,21 @@ class MainActivity : AppCompatActivity() {
                 val cm = getSystemService(ClipboardManager::class.java)
                 cm.setPrimaryClip(ClipData.newPlainText("TG Proxy", link))
                 Toast.makeText(this, "Proxy link copied", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        toggleLogsButton.setOnClickListener {
+            logsEnabled = !logsEnabled
+            prefs.edit().putBoolean(ProxyService.KEY_LOGS_ENABLED, logsEnabled).apply()
+            applyLogsToggleUi()
+            bgExecutor.execute {
+                runCatching {
+                    ProxyService.ensurePython(applicationContext)
+                    Python.getInstance().getModule("android_runner").callAttr("set_logging_enabled", logsEnabled)
+                }
+            }
+            if (logsEnabled) {
+                refreshStateAsync()
             }
         }
 
@@ -239,7 +265,7 @@ class MainActivity : AppCompatActivity() {
                 val runner = Python.getInstance().getModule("android_runner")
                 val running = runner.callAttr("is_running").toBoolean()
                 val status = runner.callAttr("get_status").toString()
-                val logs = runner.callAttr("get_logs").toString()
+                val logs = if (logsEnabled) runner.callAttr("get_logs").toString() else ""
                 Triple(running, status, logs)
             }.getOrNull() ?: return@execute
 
@@ -286,7 +312,9 @@ class MainActivity : AppCompatActivity() {
             toggleButton.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#0D9488"))
         }
 
-        logsView.text = logs.ifEmpty { "Waiting to start..." }
+        if (logsEnabled) {
+            logsView.text = logs.ifEmpty { "Waiting to start..." }
+        }
 
         if (running && secretInput.text.isNullOrBlank()) {
             val savedSecret = prefs.getString(ProxyService.KEY_SECRET, "")
@@ -294,6 +322,15 @@ class MainActivity : AppCompatActivity() {
                 secretInput.setText(savedSecret)
             }
         }
+    }
+
+    private fun applyLogsToggleUi() {
+        toggleLogsButton.text = if (logsEnabled) "Logs: On" else "Logs: Off"
+        toggleLogsButton.setTextColor(Color.parseColor(if (logsEnabled) "#14B8A6" else "#71717A"))
+        val vis = if (logsEnabled) View.VISIBLE else View.GONE
+        copyLogsButton.visibility = vis
+        clearLogsButton.visibility = vis
+        logsView.visibility = vis
     }
 
     private fun startPulse() {

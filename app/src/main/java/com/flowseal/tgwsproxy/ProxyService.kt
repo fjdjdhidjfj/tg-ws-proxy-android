@@ -71,12 +71,13 @@ class ProxyService : Service() {
                     try {
                         prefs.edit().remove(KEY_LAST_ERROR).apply()
                         ensurePython(applicationContext)
+                        val runner = Python.getInstance().getModule("android_runner")
+                        runner.callAttr("set_logging_enabled", prefs.getBoolean(KEY_LOGS_ENABLED, true))
                         logEvent(
                             "INFO",
                             if (isStickyRestart) "Service restarted by system (START_STICKY) on port $port"
                             else "Service starting proxy on 127.0.0.1:$port"
                         )
-                        val runner = Python.getInstance().getModule("android_runner")
                         val activeSecret = runner.callAttr(
                             "start_proxy",
                             "127.0.0.1",
@@ -177,6 +178,9 @@ class ProxyService : Service() {
     }
 
     private fun logEvent(level: String, message: String) {
+        if (!getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getBoolean(KEY_LOGS_ENABLED, true)) {
+            return
+        }
         when (level) {
             "ERROR" -> Log.e(TAG, message)
             "WARNING" -> Log.w(TAG, message)
@@ -266,6 +270,7 @@ class ProxyService : Service() {
         const val KEY_DC_IPS = "dc_ips"
         const val KEY_FAKE_TLS = "fake_tls_domain"
         const val KEY_LAST_ERROR = "last_error"
+        const val KEY_LOGS_ENABLED = "logs_enabled"
 
         private const val CHANNEL_ID = "tg_ws_proxy_channel"
         private const val NOTIF_ID = 1001

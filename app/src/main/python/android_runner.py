@@ -26,11 +26,14 @@ _stop_event: Optional[asyncio.Event] = None
 _last_error: str = ""
 _log_buffer: deque[str] = deque(maxlen=400)
 _logging_configured = False
+_logging_enabled = True
 _log = logging.getLogger("tg-ws-android")
 
 
 class _RingLogHandler(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
+        if not _logging_enabled:
+            return
         try:
             _log_buffer.append(self.format(record))
         except Exception:
@@ -77,8 +80,17 @@ def _setup_logging() -> None:
     _logging_configured = True
 
 
+def set_logging_enabled(enabled: bool) -> None:
+    """Enable or disable Python and native log capture."""
+    global _logging_enabled
+    _logging_enabled = bool(enabled)
+    logging.disable(logging.NOTSET if _logging_enabled else logging.CRITICAL)
+
+
 def append_native_log(level: str, message: str) -> None:
     """Append an Android service/network event into the Python debug log stream."""
+    if not _logging_enabled:
+        return
     _setup_logging()
     lvl = getattr(logging, level.upper(), logging.INFO)
     _log.log(lvl, "%s", message)
