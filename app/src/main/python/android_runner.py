@@ -11,6 +11,7 @@ import time
 from collections import deque
 from typing import Optional
 
+from proxy.balancer import balancer
 from proxy.bridge import reset_tcp_backoff
 from proxy.cf_websocket import reset_cf_timeouts
 from proxy.config import parse_dc_ip_list, proxy_config
@@ -104,6 +105,7 @@ async def _reset_network_state(reason: str) -> None:
     _log.warning("Resetting proxy pools & backoff (%s)", reason)
     reset_tcp_backoff()
     reset_cf_timeouts()
+    balancer.reset_stats()
     ws_pool.reset()
     cf_worker_pool.reset()
     try:

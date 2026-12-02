@@ -235,10 +235,13 @@ async def _cfproxy_fallback(reader, writer, relay_init, label,
         return False
     ws, chosen_domain = result
 
+    rtt = time.monotonic() - connect_started
     log.debug('[%s] WS CONNECT DC%d%s route=cf setup_ms=%.0f',
-              label, dc, media_tag, (time.monotonic() - connect_started) * 1000)
-    if chosen_domain and balancer.update_domain_for_dc(dc, chosen_domain):
-        log.info("[%s] Switched active CF domain", label)
+              label, dc, media_tag, rtt * 1000)
+    if chosen_domain:
+        balancer.report_latency(chosen_domain, rtt)
+        if balancer.update_domain_for_dc(dc, chosen_domain):
+            log.info("[%s] Switched active CF domain", label)
 
     stats.connections_cfproxy += 1
     await ws.send_init(relay_init)

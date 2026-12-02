@@ -246,6 +246,7 @@ class _CfWorkerPool:
         self._refill_failures: Dict[int, int] = {}
         self._refill_after: Dict[int, float] = {}
         self._exhausted_until: Dict[str, float] = {}
+        self._domain_rtt: Dict[str, float] = {}
         self.try_secure_first = True
 
     async def get(self, dc: int, fallback_dst: str,
@@ -395,6 +396,7 @@ class _CfWorkerPool:
         modes = (False,) if proxy_config.disable_secure else (self.try_secure_first, not self.try_secure_first)
         for worker_domain in self.available_domains(worker_domains):
             for attempt, secure in enumerate(modes, 1):
+                started = time.monotonic()
                 try:
                     ws = await RawWebSocket.connect(
                         worker_domain, worker_domain, timeout=timeout, path=path, secure=secure)
@@ -405,6 +407,9 @@ class _CfWorkerPool:
                         continue
                     self.report_failure(worker_domain, exc)
                     break
+                rtt = time.monotonic() - started
+                prev = self._domain_rtt.get(worker_domain)
+                self._domain_rtt[worker_domain] = rtt if prev is None else (0.7 * prev + 0.3 * rtt)
                 self.try_secure_first = secure
                 return ws, worker_domain
         return None
@@ -422,6 +427,7 @@ class _CfWorkerPool:
                 self._exhausted_until.pop(domain, None)
             domains.append(domain)
         random.shuffle(domains)
+        domains.sort(key=lambda d: (d not in self._domain_rtt, self._domain_rtt.get(d, 0.0)))
         return domains
 
     def report_failure(self, worker_domain: str, exc: Exception) -> None:
@@ -491,6 +497,7 @@ class _CfWorkerPool:
         self._refill_failures.clear()
         self._refill_after.clear()
         self._exhausted_until.clear()
+        self._domain_rtt.clear()
         self.try_secure_first = True
 
     async def close(self):

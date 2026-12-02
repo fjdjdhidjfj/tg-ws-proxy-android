@@ -901,11 +901,13 @@ class CfH2Pool:
                 if lane is None:
                     self.next_lane += 1
                     lane = _HttpLane(host, self.next_lane)
+                    preflight_started = time.monotonic()
                     try:
                         await lane._preflight()
                     except (httpx.HTTPError, OSError, ValueError) as exc:
                         stats.h2_errors += 1
                         self.failed_until[host] = time.monotonic() + DOMAIN_COOLDOWN
+                        balancer.report_failure(base_domain)
                         log.warning('[%s] H2 lane=%d preflight failed host=%s: %s: %s',
                                     label, lane.lane_id, host, type(exc).__name__, exc)
                         await lane.close()
@@ -916,6 +918,7 @@ class CfH2Pool:
                     if self.closed:
                         await lane.close()
                         raise ConnectionError('H2 pool closed during preflight')
+                    balancer.report_latency(base_domain, time.monotonic() - preflight_started)
                     self.lanes[host] = lane
                 self.next_channel += 1
                 channel = _HttpChannel(lane, self.next_channel, label)

@@ -15,6 +15,12 @@
 
 Локальный MTProto WebSocket-прокси для Telegram на Android. Запускает Python-мост из [Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy) прямо на телефоне через Chaquopy без сторонних серверов, root и VPN-профиля.
 
+<p align="center">
+  <img src=".github/images/screenshot-app.jpg" width="240" alt="Главный экран TG WS Proxy" />
+  <img src=".github/images/screenshot-connect.jpg" width="240" alt="Подключение прокси в Telegram" />
+  <img src=".github/images/screenshot-connected.jpg" width="240" alt="Статус подключения в Telegram" />
+</p>
+
 ## Чем отличается от VPN и обычного MTProto
 
 | Параметр | TG WS Proxy | Системный VPN | Сторонний MTProto |
@@ -63,6 +69,9 @@ Telegram (Android) -> MTProto Proxy (127.0.0.1:1443) -> WebSocket (TLS) -> Teleg
 
 ### Не грузятся фото или видео
 В поле `DC IP Overrides` оставьте только `4:149.154.167.220` или полностью очистите его перед запуском.
+
+### Высокий пинг на мобильной сети
+Укажите в поле `Fake TLS Domain (optional)` нейтральный или доступный в вашей сети домен (например, `yandex.ru`, `passport.yandex.ru` или `microsoft.com`) и переподключите прокси.
 
 ## Сборка и тесты
 
