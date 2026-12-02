@@ -15,12 +15,6 @@
 
 Local MTProto WebSocket proxy for Telegram on Android. Runs the Python bridge from [Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy) directly on the device via Chaquopy without third-party servers, root, or a system VPN profile.
 
-<p align="center">
-  <img src=".github/images/screenshot-app.jpg" width="240" alt="TG WS Proxy main screen" />
-  <img src=".github/images/screenshot-connect.jpg" width="240" alt="Adding proxy in Telegram" />
-  <img src=".github/images/screenshot-connected.jpg" width="240" alt="Connected proxy in Telegram" />
-</p>
-
 ## Why not a VPN or public MTProto
 
 | Feature | TG WS Proxy | System VPN | Public MTProto |
