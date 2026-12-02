@@ -15,9 +15,24 @@
 
 Local MTProto WebSocket proxy for Telegram on Android. Runs the Python bridge from [Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy) directly on the device via Chaquopy without third-party servers, root, or a system VPN profile.
 
+<p align="center">
+  <img src=".github/images/screenshot-app.jpg" width="240" alt="TG WS Proxy main screen" />
+  <img src=".github/images/screenshot-connect.jpg" width="240" alt="Adding proxy in Telegram" />
+  <img src=".github/images/screenshot-connected.jpg" width="240" alt="Connected proxy in Telegram" />
+</p>
+
+## Why not a VPN or public MTProto
+
+| Feature | TG WS Proxy | System VPN | Public MTProto |
+| :--- | :--- | :--- | :--- |
+| Third-party server | None | Required | Required |
+| System VPN slot | Free (works alongside another VPN) | Occupied | Free |
+| Other apps traffic | Untouched | Routed through VPN | Untouched |
+| Where the bridge runs | Locally on `127.0.0.1` | Remote server | Someone else's server |
+
 ## Download
 
-Release APKs and `.sha256` checksums are available in [Releases](https://github.com/v3rtexx/tg-ws-proxy-android/releases/latest). You can also track updates in [Obtainium](https://github.com/ImranR98/Obtainium).
+Release APKs and `.sha256` checksums are available in [Releases](https://github.com/v3rtexx/tg-ws-proxy-android/releases/latest). For automatic updates, add `https://github.com/v3rtexx/tg-ws-proxy-android` in [Obtainium](https://github.com/ImranR98/Obtainium).
 
 | File | ABI | Target devices |
 | :--- | :--- | :--- |
@@ -69,6 +84,14 @@ For a signed `release` build, create `keystore.properties` in the project root (
 ```bash
 gradle assembleRelease
 ```
+
+## Security & Signing
+
+Official APKs are built in GitHub Actions with no analytics or tracking SDKs (`allowBackup="false"`, `dependenciesInfo { includeInApk = false }`) and signed with the same release certificate:
+
+- **SHA-256 certificate fingerprint:** `B4:21:10:12:AC:D4:BE:46:DD:DF:87:69:A8:FC:4E:98:CD:B4:BA:E6:02:BD:2A:49:CB:52:00:D8:26:1F:95:F0`
+
+See [SECURITY.md](SECURITY.md) for the security policy.
 
 ## License
 

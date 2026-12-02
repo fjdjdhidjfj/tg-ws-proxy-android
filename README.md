@@ -15,9 +15,24 @@
 
 Локальный MTProto WebSocket-прокси для Telegram на Android. Запускает Python-мост из [Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy) прямо на телефоне через Chaquopy без сторонних серверов, root и VPN-профиля.
 
+<p align="center">
+  <img src=".github/images/screenshot-app.jpg" width="240" alt="Главный экран TG WS Proxy" />
+  <img src=".github/images/screenshot-connect.jpg" width="240" alt="Подключение прокси в Telegram" />
+  <img src=".github/images/screenshot-connected.jpg" width="240" alt="Статус подключения в Telegram" />
+</p>
+
+## Чем отличается от VPN и обычного MTProto
+
+| Параметр | TG WS Proxy | Системный VPN | Сторонний MTProto |
+| :--- | :--- | :--- | :--- |
+| Сторонний сервер | Не нужен | Нужен | Нужен |
+| Слот системного VPN | Свободен (можно держать другой VPN) | Занят | Свободен |
+| Трафик других приложений | Не затрагивает | Гонит всё через VPN | Не затрагивает |
+| Где работает мост | Локально на `127.0.0.1` | На сервере | На чужом сервере |
+
 ## Скачать
 
-Актуальные сборки и контрольные суммы `.sha256` лежат в [Releases](https://github.com/v3rtexx/tg-ws-proxy-android/releases/latest). Для автообновления можно добавить репозиторий в [Obtainium](https://github.com/ImranR98/Obtainium).
+Актуальные сборки и контрольные суммы `.sha256` лежат в [Releases](https://github.com/v3rtexx/tg-ws-proxy-android/releases/latest). Для автообновления добавьте репозиторий в [Obtainium](https://github.com/ImranR98/Obtainium) по ссылке `https://github.com/v3rtexx/tg-ws-proxy-android`.
 
 | Файл | Архитектура | Для каких устройств |
 | :--- | :--- | :--- |
@@ -69,6 +84,14 @@ gradle assembleDebug
 ```bash
 gradle assembleRelease
 ```
+
+## Безопасность и подпись
+
+Официальные APK собираются в GitHub Actions, не содержат аналитики и трекеров (`allowBackup="false"`, `dependenciesInfo { includeInApk = false }`) и подписываются одним и тем же сертификатом:
+
+- **SHA-256 отпечаток сертификата:** `B4:21:10:12:AC:D4:BE:46:DD:DF:87:69:A8:FC:4E:98:CD:B4:BA:E6:02:BD:2A:49:CB:52:00:D8:26:1F:95:F0`
+
+Подробнее о политике безопасности читайте в [SECURITY.md](SECURITY.md).
 
 ## Лицензия
 
