@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_screen">#FAFAFA</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="bg_input">#F4F4F5</color>
+    <color name="border_subtle">#E4E4E7</color>
+    <color name="border_button">#E4E4E7</color>
+
+    <color name="text_primary">#09090B</color>
+    <color name="text_secondary">#52525B</color>
+    <color name="text_muted">#71717A</color>
+
+    <color name="accent_teal">#0D9488</color>
+    <color name="accent_teal_text">#0F766E</color>
+
+    <color name="btn_start_text">#FFFFFF</color>
+    <color name="btn_stop_bg">#E4E4E7</color>
+    <color name="btn_stop_text">#09090B</color>
+
+    <color name="error_bg">#FEF2F2</color>
+    <color name="error_border">#FCA5A5</color>
+    <color name="error_text">#B91C1C</color>
+
+    <color name="warning_text">#B45309</color>
+
+    <color name="update_bg">#F0FDFA</color>
+    <color name="update_border">#5EEAD4</color>
+    <color name="update_text">#0F766E</color>
+
+    <color name="dot_stopped">#71717A</color>
+    <color name="dot_running">#0D9488</color>
+</resources>
