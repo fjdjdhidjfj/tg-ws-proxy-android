@@ -24,6 +24,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
@@ -35,6 +36,7 @@ import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import org.json.JSONObject
+import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -120,7 +122,21 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var isTestingCfProxy = false
     @Volatile private var isTestingCfWorker = false
     @Volatile private var isCheckingUpdates = false
+    private val isDownloadingUpdate = AtomicBoolean(false)
+    private var pendingInstallApkFile: File? = null
     private val refreshInFlight = AtomicBoolean(false)
+
+    private val installPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            val pending = pendingInstallApkFile
+            pendingInstallApkFile = null
+            if (pending == null || !pending.exists()) return@registerForActivityResult
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
+                launchApkInstaller(pending)
+            } else {
+                Toast.makeText(this, getString(R.string.toast_install_permission_denied), Toast.LENGTH_SHORT).show()
+            }
+        }
 
     private val refreshTask = object : Runnable {
         override fun run() {
@@ -334,8 +350,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         updateBanner.setOnClickListener {
-            val url = cachedUpdateUrl ?: return@setOnClickListener
-            openUrl(url)
+            handleUpdateBannerTap()
         }
 
         toggleButton.setOnClickListener {
@@ -683,10 +698,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         networkExecutor.execute {
+            val abis = Build.SUPPORTED_ABIS.joinToString(",")
             val resultJson = runCatching {
                 ProxyService.ensurePython(applicationContext)
                 Python.getInstance().getModule("android_runner")
-                    .callAttr("check_github_update", appVersion)
+                    .callAttr("check_github_update", appVersion, 12.0, abis)
                     .toString()
             }.getOrNull()
 
@@ -709,6 +725,9 @@ class MainActivity : AppCompatActivity() {
                 val hasUpdate = obj.optBoolean("has_update", false)
                 val ahead = obj.optBoolean("ahead_of_release", false)
                 val htmlUrl = obj.optString("html_url", "")
+                val apkUrl = obj.optString("apk_url", "")
+                val apkName = obj.optString("apk_name", "")
+                val apkSize = obj.optLong("apk_size", 0L)
                 val error = obj.optString("error", "")
 
                 when {
@@ -720,30 +739,138 @@ class MainActivity : AppCompatActivity() {
                     hasUpdate -> {
                         cachedUpdateLatest = latest
                         cachedUpdateUrl = htmlUrl
+                        cachedUpdateApkUrl = apkUrl
+                        cachedUpdateApkName = apkName
+                        cachedUpdateApkSize = apkSize
                         applyCachedUpdateBanner()
                         updateStatusView.text = getString(R.string.update_status_available, latest)
                     }
                     ahead -> {
-                        cachedUpdateLatest = null
-                        cachedUpdateUrl = null
+                        clearCachedUpdateInfo()
                         applyCachedUpdateBanner()
                         updateStatusView.text = getString(R.string.update_status_ahead, appVersion, latest)
+                        bgExecutor.execute {
+                            runCatching { ApkUpdateManager.pruneStaleUpdates(applicationContext) }
+                        }
                     }
                     else -> {
-                        cachedUpdateLatest = null
-                        cachedUpdateUrl = null
+                        clearCachedUpdateInfo()
                         applyCachedUpdateBanner()
                         updateStatusView.text = getString(R.string.update_status_up_to_date, appVersion)
+                        bgExecutor.execute {
+                            runCatching { ApkUpdateManager.pruneStaleUpdates(applicationContext) }
+                        }
                     }
                 }
             }
         }
     }
 
+    private fun clearCachedUpdateInfo() {
+        cachedUpdateLatest = null
+        cachedUpdateUrl = null
+        cachedUpdateApkUrl = null
+        cachedUpdateApkName = null
+        cachedUpdateApkSize = 0L
+    }
+
+    private fun handleUpdateBannerTap() {
+        if (isDownloadingUpdate.get()) return
+        val apkUrl = cachedUpdateApkUrl
+        if (apkUrl.isNullOrBlank()) {
+            val url = cachedUpdateUrl ?: return
+            openUrl(url)
+            return
+        }
+        val latest = cachedUpdateLatest.orEmpty().ifBlank { "latest" }
+        val apkName = cachedUpdateApkName.orEmpty().ifBlank { "tg-ws-proxy-$latest.apk" }
+        val apkSize = cachedUpdateApkSize
+        startApkDownload(latest, apkUrl, apkName, apkSize)
+    }
+
+    private fun startApkDownload(latest: String, apkUrl: String, apkName: String, expectedSize: Long) {
+        if (!isDownloadingUpdate.compareAndSet(false, true)) return
+        updateBanner.text = getString(R.string.update_banner_downloading_indeterminate)
+        updateStatusView.text = getString(R.string.update_status_downloading_indeterminate, latest)
+
+        networkExecutor.execute {
+            val result = runCatching {
+                ApkUpdateManager.downloadApk(applicationContext, apkUrl, apkName, expectedSize) { percent ->
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed || !isDownloadingUpdate.get()) return@runOnUiThread
+                        if (percent >= 0) {
+                            updateBanner.text = getString(R.string.update_banner_downloading, percent)
+                            updateStatusView.text = getString(R.string.update_status_downloading, latest, percent)
+                        } else {
+                            updateBanner.text = getString(R.string.update_banner_downloading_indeterminate)
+                            updateStatusView.text = getString(R.string.update_status_downloading_indeterminate, latest)
+                        }
+                    }
+                }
+            }
+
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                isDownloadingUpdate.set(false)
+                applyCachedUpdateBanner()
+
+                result.onSuccess { apkFile ->
+                    updateStatusView.text = getString(R.string.update_status_ready, latest)
+                    installOrRequestPermission(apkFile)
+                }.onFailure { err ->
+                    val msg = err.message?.takeIf { it.isNotBlank() } ?: "error"
+                    updateStatusView.text = getString(R.string.update_download_failed, msg)
+                    Toast.makeText(this, getString(R.string.toast_download_failed, msg), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun installOrRequestPermission(apkFile: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            pendingInstallApkFile = apkFile
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.dialog_install_permission_title)
+                .setMessage(R.string.dialog_install_permission_message)
+                .setPositiveButton(R.string.dialog_install_permission_settings) { _, _ ->
+                    runCatching {
+                        val intent = Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:$packageName"),
+                        )
+                        installPermissionLauncher.launch(intent)
+                    }.onFailure {
+                        pendingInstallApkFile = null
+                        Toast.makeText(this, getString(R.string.toast_install_error), Toast.LENGTH_SHORT).show()
+                        cachedUpdateUrl?.takeIf { url -> url.isNotBlank() }?.let { openUrl(it) }
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel) { _, _ ->
+                    pendingInstallApkFile = null
+                }
+                .show()
+            return
+        }
+        launchApkInstaller(apkFile)
+    }
+
+    private fun launchApkInstaller(apkFile: File) {
+        runCatching {
+            val intent = ApkUpdateManager.buildInstallIntent(this, apkFile)
+            startActivity(intent)
+        }.onFailure {
+            Toast.makeText(this, getString(R.string.toast_install_error), Toast.LENGTH_SHORT).show()
+            updateStatusView.text = getString(R.string.update_install_failed)
+            cachedUpdateUrl?.takeIf { url -> url.isNotBlank() }?.let { openUrl(it) }
+        }
+    }
+
     private fun applyCachedUpdateBanner() {
         val latest = cachedUpdateLatest
         if (!latest.isNullOrBlank() && !cachedUpdateUrl.isNullOrBlank()) {
-            updateBanner.text = getString(R.string.update_banner_available, latest)
+            if (!isDownloadingUpdate.get()) {
+                updateBanner.text = getString(R.string.update_banner_available, latest)
+            }
             updateBanner.visibility = View.VISIBLE
         } else {
             updateBanner.visibility = View.GONE
@@ -1115,5 +1242,8 @@ class MainActivity : AppCompatActivity() {
         private val hasRunStartupUpdateCheck = AtomicBoolean(false)
         @Volatile private var cachedUpdateLatest: String? = null
         @Volatile private var cachedUpdateUrl: String? = null
+        @Volatile private var cachedUpdateApkUrl: String? = null
+        @Volatile private var cachedUpdateApkName: String? = null
+        @Volatile private var cachedUpdateApkSize: Long = 0L
     }
 }

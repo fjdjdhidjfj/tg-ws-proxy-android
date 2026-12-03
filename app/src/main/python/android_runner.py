@@ -581,7 +581,53 @@ def _version_gt(a: str, b: str) -> bool:
     return False
 
 
-def check_github_update(current_version: str, timeout: float = 12.0) -> str:
+_KNOWN_ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+
+
+def _name_has_abi(name_lower: str, abi_lower: str) -> bool:
+    return bool(re.search(rf"(?<![a-z0-9]){re.escape(abi_lower)}(?![a-z0-9_])", name_lower))
+
+
+def _select_apk_asset(assets: Any, supported_abis: str = "") -> tuple[str, str, int]:
+    if not isinstance(assets, list):
+        return "", "", 0
+
+    candidates: list[tuple[str, str, int]] = []
+    for asset in assets:
+        if not isinstance(asset, dict):
+            continue
+        name = asset.get("name")
+        url = asset.get("browser_download_url")
+        if not isinstance(name, str) or not isinstance(url, str):
+            continue
+        if not name.lower().endswith(".apk") or not url.startswith("https://"):
+            continue
+        raw_size = asset.get("size")
+        size = raw_size if isinstance(raw_size, int) and not isinstance(raw_size, bool) and raw_size > 0 else 0
+        candidates.append((url, name, size))
+
+    if not candidates:
+        return "", "", 0
+
+    abis = [item.strip().lower() for item in (supported_abis or "").split(",") if item.strip()]
+    for abi in abis:
+        for url, name, size in candidates:
+            if _name_has_abi(name.lower(), abi):
+                return url, name, size
+
+    for url, name, size in candidates:
+        if "universal" in name.lower():
+            return url, name, size
+
+    for url, name, size in candidates:
+        name_lower = name.lower()
+        if not any(_name_has_abi(name_lower, known) for known in _KNOWN_ABIS):
+            return url, name, size
+
+    return "", "", 0
+
+
+def check_github_update(current_version: str, timeout: float = 12.0, supported_abis: str = "") -> str:
     """Check GitHub Releases for a newer version and return a JSON string."""
     req = Request(
         RELEASES_LATEST_API,
@@ -601,6 +647,7 @@ def check_github_update(current_version: str, timeout: float = 12.0) -> str:
         html_url = data.get("html_url")
         if not isinstance(html_url, str) or not html_url:
             html_url = RELEASES_PAGE_URL
+        apk_url, apk_name, apk_size = _select_apk_asset(data.get("assets"), supported_abis)
         return json.dumps({
             "checked": True,
             "current": current_version,
@@ -608,6 +655,9 @@ def check_github_update(current_version: str, timeout: float = 12.0) -> str:
             "has_update": _version_gt(latest, current_version),
             "ahead_of_release": _version_gt(current_version, latest),
             "html_url": html_url,
+            "apk_url": apk_url,
+            "apk_name": apk_name,
+            "apk_size": apk_size,
             "error": "",
         })
     except (OSError, ValueError, HTTPException) as exc:
@@ -618,5 +668,8 @@ def check_github_update(current_version: str, timeout: float = 12.0) -> str:
             "has_update": False,
             "ahead_of_release": False,
             "html_url": RELEASES_PAGE_URL,
+            "apk_url": "",
+            "apk_name": "",
+            "apk_size": 0,
             "error": str(exc) or type(exc).__name__,
         })

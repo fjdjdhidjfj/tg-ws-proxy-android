@@ -362,7 +362,104 @@ class AndroidRunnerTest(unittest.TestCase):
         self.assertFalse(res["checked"])
         self.assertFalse(res["has_update"])
         self.assertEqual(res["html_url"], android_runner.RELEASES_PAGE_URL)
+        self.assertEqual(res["apk_url"], "")
+        self.assertEqual(res["apk_name"], "")
+        self.assertEqual(res["apk_size"], 0)
         self.assertIn("network unreachable", res["error"])
+
+    def test_check_github_update_abi_asset_selection(self) -> None:
+        def _mock_opener(payload: dict):
+            resp = MagicMock()
+            resp.__enter__.return_value = io.BytesIO(json.dumps(payload).encode("utf-8"))
+            resp.__exit__.return_value = False
+            opener = MagicMock()
+            opener.open.return_value = resp
+            return opener
+
+        assets = [
+            {
+                "name": "tg-ws-proxy-x86_64.apk",
+                "browser_download_url": "https://github.com/rel/tg-ws-proxy-x86_64.apk",
+                "size": 123456,
+            },
+            {
+                "name": "tg-ws-proxy-ARM64-v8a.apk",
+                "browser_download_url": "https://github.com/rel/tg-ws-proxy-arm64-v8a.apk",
+                "size": 234567,
+            },
+            {
+                "name": "tg-ws-proxy-universal.apk",
+                "browser_download_url": "https://github.com/rel/tg-ws-proxy-universal.apk",
+                "size": 345678,
+            },
+            {
+                "name": "checksums.txt",
+                "browser_download_url": "https://github.com/rel/checksums.txt",
+                "size": 100,
+            },
+            {
+                "name": "insecure-arm64-v8a.apk",
+                "browser_download_url": "http://example.com/insecure.apk",
+                "size": 999,
+            },
+        ]
+        payload = {"tag_name": "v2.2.0", "html_url": "https://example.com/rel", "assets": assets}
+
+        # Matches highest-priority ABI (arm64-v8a) case-insensitively
+        with patch.object(android_runner, "build_github_opener", return_value=_mock_opener(payload)):
+            res = json.loads(android_runner.check_github_update("2.0.5", supported_abis="arm64-v8a,x86_64"))
+        self.assertEqual(res["apk_url"], "https://github.com/rel/tg-ws-proxy-arm64-v8a.apk")
+        self.assertEqual(res["apk_name"], "tg-ws-proxy-ARM64-v8a.apk")
+        self.assertEqual(res["apk_size"], 234567)
+
+        # Matches x86_64 when prioritized first
+        with patch.object(android_runner, "build_github_opener", return_value=_mock_opener(payload)):
+            res = json.loads(android_runner.check_github_update("2.0.5", supported_abis="x86_64,arm64-v8a"))
+        self.assertEqual(res["apk_url"], "https://github.com/rel/tg-ws-proxy-x86_64.apk")
+        self.assertEqual(res["apk_name"], "tg-ws-proxy-x86_64.apk")
+        self.assertEqual(res["apk_size"], 123456)
+
+        # Falls back to universal when supported_abis doesn't match or is default empty
+        with patch.object(android_runner, "build_github_opener", return_value=_mock_opener(payload)):
+            res = json.loads(android_runner.check_github_update("2.0.5"))
+        self.assertEqual(res["apk_url"], "https://github.com/rel/tg-ws-proxy-universal.apk")
+        self.assertEqual(res["apk_name"], "tg-ws-proxy-universal.apk")
+        self.assertEqual(res["apk_size"], 345678)
+
+        # Falls back to untagged APK when no universal and no ABI match
+        untagged_payload = {
+            "tag_name": "v2.2.0",
+            "assets": [
+                {
+                    "name": "tg-ws-proxy-x86_64.apk",
+                    "browser_download_url": "https://github.com/rel/x86_64.apk",
+                    "size": "invalid",
+                },
+                {
+                    "name": "tg-ws-proxy-release.apk",
+                    "browser_download_url": "https://github.com/rel/release.apk",
+                    "size": 555,
+                },
+            ],
+        }
+        with patch.object(android_runner, "build_github_opener", return_value=_mock_opener(untagged_payload)):
+            res = json.loads(android_runner.check_github_update("2.0.5", supported_abis="x86"))
+        self.assertEqual(res["apk_url"], "https://github.com/rel/release.apk")
+        self.assertEqual(res["apk_name"], "tg-ws-proxy-release.apk")
+        self.assertEqual(res["apk_size"], 555)
+
+        # No APK asset -> empty apk fields
+        no_apk_payload = {
+            "tag_name": "v2.2.0",
+            "assets": [
+                {"name": "source.tar.gz", "browser_download_url": "https://github.com/rel/src.tar.gz", "size": 100}
+            ],
+        }
+        with patch.object(android_runner, "build_github_opener", return_value=_mock_opener(no_apk_payload)):
+            res = json.loads(android_runner.check_github_update("2.0.5", supported_abis="arm64-v8a"))
+        self.assertEqual(res["apk_url"], "")
+        self.assertEqual(res["apk_name"], "")
+        self.assertEqual(res["apk_size"], 0)
 
 
 if __name__ == "__main__":

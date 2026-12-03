@@ -85,13 +85,24 @@
     <string name="test_dc_fail">DC%1$d ✗ (%2$s)</string>
     <string name="test_failed">Ошибка теста: %1$s</string>
 
-    <string name="update_banner_available">Доступно обновление: v%1$s — нажмите, чтобы открыть</string>
+    <string name="update_banner_available">Доступно обновление: v%1$s — нажмите для обновления</string>
+    <string name="update_banner_downloading">Загрузка обновления: %1$d%%</string>
+    <string name="update_banner_downloading_indeterminate">Загрузка обновления…</string>
     <string name="update_status_idle">Текущая версия: v%1$s</string>
     <string name="update_status_checking">Проверка обновлений на GitHub…</string>
     <string name="update_status_up_to_date">Установлена актуальная версия (v%1$s)</string>
     <string name="update_status_ahead">Версия новее последнего релиза (v%1$s &gt; v%2$s)</string>
     <string name="update_status_available">Доступна новая версия: v%1$s</string>
+    <string name="update_status_downloading">Загрузка v%1$s: %2$d%%</string>
+    <string name="update_status_downloading_indeterminate">Загрузка v%1$s…</string>
+    <string name="update_status_ready">Обновление v%1$s загружено. Готово к установке.</string>
     <string name="update_status_error">Ошибка проверки: %1$s</string>
+    <string name="update_download_failed">Ошибка загрузки: %1$s</string>
+    <string name="update_install_failed">Не удалось запустить установщик</string>
+
+    <string name="dialog_install_permission_title">Разрешить установку приложений</string>
+    <string name="dialog_install_permission_message">Чтобы установить загруженное обновление, разрешите этому приложению установку из неизвестных источников в настройках системы.</string>
+    <string name="dialog_install_permission_settings">Открыть настройки</string>
 
     <string name="console_title">Консоль (Отладка)</string>
     <string name="logs_on">Логи: Вкл</string>
@@ -107,6 +118,9 @@
     <string name="toast_secret_missing">Сначала введите или сгенерируйте 32-символьный секрет</string>
     <string name="toast_link_error">Не удалось сформировать ссылку прокси</string>
     <string name="toast_browser_error">Браузер не найден</string>
+    <string name="toast_download_failed">Ошибка загрузки обновления: %1$s</string>
+    <string name="toast_install_error">Не удалось открыть установщик APK</string>
+    <string name="toast_install_permission_denied">Для обновления требуется разрешение на установку приложений</string>
 
     <string name="err_invalid_host">Некорректный IPv4-адрес хоста</string>
     <string name="err_invalid_port">Некорректный порт (1–65535)</string>
