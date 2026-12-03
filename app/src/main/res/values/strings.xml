@@ -85,24 +85,13 @@
     <string name="test_dc_fail">DC%1$d ✗ (%2$s)</string>
     <string name="test_failed">Test failed: %1$s</string>
 
-    <string name="update_banner_available">Update available: v%1$s — tap to update</string>
-    <string name="update_banner_downloading">Downloading update: %1$d%%</string>
-    <string name="update_banner_downloading_indeterminate">Downloading update…</string>
+    <string name="update_banner_available">Update available: v%1$s — tap to download</string>
     <string name="update_status_idle">Current version: v%1$s</string>
     <string name="update_status_checking">Checking GitHub for updates…</string>
     <string name="update_status_up_to_date">Up to date (v%1$s)</string>
     <string name="update_status_ahead">Ahead of latest release (v%1$s &gt; v%2$s)</string>
     <string name="update_status_available">New version available: v%1$s</string>
-    <string name="update_status_downloading">Downloading v%1$s: %2$d%%</string>
-    <string name="update_status_downloading_indeterminate">Downloading v%1$s…</string>
-    <string name="update_status_ready">Update v%1$s downloaded. Ready to install.</string>
     <string name="update_status_error">Update check failed: %1$s</string>
-    <string name="update_download_failed">Download failed: %1$s</string>
-    <string name="update_install_failed">Failed to launch installer</string>
-
-    <string name="dialog_install_permission_title">Allow app installs</string>
-    <string name="dialog_install_permission_message">To install the downloaded update, allow this app to install unknown apps in system settings.</string>
-    <string name="dialog_install_permission_settings">Open Settings</string>
 
     <string name="console_title">Console (Debug)</string>
     <string name="logs_on">Logs: On</string>
@@ -118,9 +107,6 @@
     <string name="toast_secret_missing">Enter or generate a 32-char secret first</string>
     <string name="toast_link_error">Failed to build proxy link</string>
     <string name="toast_browser_error">No browser app found</string>
-    <string name="toast_download_failed">Update download failed: %1$s</string>
-    <string name="toast_install_error">Unable to open APK installer</string>
-    <string name="toast_install_permission_denied">Install permission is required to update the app</string>
 
     <string name="err_invalid_host">Invalid IPv4 host address</string>
     <string name="err_invalid_port">Invalid port (1–65535)</string>
