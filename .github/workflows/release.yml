@@ -61,9 +61,7 @@ jobs:
           done
           (
             cd release-assets
-            for f in *.apk; do
-              sha256sum "$f" > "$f.sha256"
-            done
+            sha256sum *.apk > sha256sum.txt
           )
 
       - name: Create GitHub Release
