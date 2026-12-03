@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -64,8 +66,38 @@ jobs:
             sha256sum *.apk > sha256sum.txt
           )
 
+      - name: Generate Release Notes
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+          {
+            echo "Изменения в ${TAG}:"
+            echo ""
+            if [ -n "$PREV_TAG" ]; then
+              COMMITS=$(git log --no-merges --pretty=format:"- %s" "${PREV_TAG}..${TAG}")
+            else
+              COMMITS=$(git log --no-merges --pretty=format:"- %s" -n 20 "${TAG}")
+            fi
+            if [ -n "$COMMITS" ]; then
+              echo "$COMMITS"
+            else
+              echo "- Релиз ${TAG}"
+            fi
+            echo ""
+            echo "Файлы:"
+            echo ""
+            echo "- \`tg-ws-proxy-${TAG}-arm64-v8a-release.apk\` — для большинства Android-смартфонов"
+            echo "- \`tg-ws-proxy-${TAG}-x86_64-release.apk\` — для эмуляторов и устройств x86_64"
+            echo "- \`tg-ws-proxy-${TAG}-universal-release.apk\` — универсальный APK (оба ABI)"
+            echo "- \`sha256sum.txt\` — контрольные суммы SHA-256"
+            if [ -n "$PREV_TAG" ]; then
+              echo ""
+              echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${TAG}"
+            fi
+          } > release-notes.md
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          body_path: release-notes.md
           files: release-assets/*
